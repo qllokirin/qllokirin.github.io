@@ -18,6 +18,60 @@ sticky: true
 # 2026
 
 
+**十一月**
+
+突然想起来可以折腾一下旁路由，之前用nx30pro刷了个openwrt，装过插件跑过透明代理，但是很容易出现问题，时间久远我也忘了为什么了，后面关掉代理之后一直当个普通路由器用着，在下面有一台常开的Linux小主机，开个旁路由给大家用应该不成问题
+
+设置允许数据包转发
+
+```
+echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.conf && sudo sysctl -p
+```
+
+我是用的docker跑的mihomo核心，开启tun模式，会使用一张名为`Meta`的虚拟网卡，所以用ufw允许数据包从`enp2s0`网卡到虚拟网卡
+
+```
+sudo ufw route allow in on enp2s0 out on Meta
+```
+
+在路由器上设置网关和dns，我是openwrt系统，所以在`网络→接口→lan→编辑→DHCP服务器→高级设置→DHCP选项`填写
+
+```
+3,192.168.1.215
+6,1.2.3.4
+```
+
+`192.168.1.215`是旁路由的ip，`1.2.3.4`是随便填写的一个dns地址即可
+
+详细教程[可参考](https://www.youtube.com/watch?v=ra83O7uLVUg)
+
+此外如果有需要解析的局域网域名（如校园网内网域名）需要在dns解析字段添加如下内容，不填写的fake ip模式会将域名解析成内网ip，就无法访问到真正的局域网网站了
+
+```
+dns:
+    enable: true
+    ipv6: false
+    default-nameserver: [223.5.5.5, 119.29.29.29]
+    enhanced-mode: fake-ip
+    fake-ip-range: 198.18.0.1/16
+    fake-ip-filter-mode: blacklist
+    fake-ip-filter:
+      - "+.example.com"
+    use-hosts: true
+    nameserver: ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query']
+    fallback: ['https://doh-pure.onedns.net/dns-query', 'https://ada.openbld.net/dns-query', 'https://223.5.5.5/dns-query', 'https://223.6.6.6/dns-query']
+    fallback-filter: { geoip: true, ipcidr: [240.0.0.0/4, 0.0.0.0/32] }
+```
+
+再在规则里面添加
+
+```
+rules:
+  - DOMAIN-SUFFIX,example.com,DIRECT
+```
+
+
+
 **九月**
 
 在无尽的论文焦虑、找工作焦虑以及无穷无尽的项目之间，又折腾上了室友坏掉的显示屏，又很明显的横纹，找了很多教程最后找到了[这个方法](https://www.bilibili.com/video/BV1XVg5zKEds)，原理应该是[这样](https://tieba.baidu.com/p/9898266743#/)
